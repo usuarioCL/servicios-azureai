@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Computer Vision</title>
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+  <div class="container py-5">
+    <!-- Header minimalista -->
+    <div class=" mb-5">
+      <h1 class="fw-light text-dark mb-2">Computer Vision</h1>
+      <p class="text-muted fs-6">Análisis inteligente de imágenes con Azure AI</p>
+    </div>
+    <!-- Contenido principal -->
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-4">
+            <h5 class="card-title fw-light mb-4 text-center">Cargar Imagen</h5>
+            
+            <div class="mb-4">
+              <label for="imageUrl" class="form-label small text-muted">URL de imagen</label>
+              <input type="text" class="form-control border-0 bg-light" id="imageUrl" 
+                     placeholder="https://ejemplo.com/imagen.jpg">
+            </div>
+            
+            <div class="text-center mb-4">
+              <span class="text-muted small">o</span>
+            </div>
+            
+            <div class="mb-4">
+              <label for="imageFile" class="form-label small text-muted">Subir archivo</label>
+              <input type="file" class="form-control border-0 bg-light" id="imageFile" accept="image/*">
+            </div>
+            
+            <button class="btn btn-dark w-100 border-0 py-3" onclick="analyzeImage()">
+              <i class="bi bi-eye me-2"></i>Analizar
+            </button>
+            
+            <div class="loading mt-4 text-center" style="display:none;">
+              <div class="spinner-border spinner-border-sm text-dark" role="status">
+                <span class="visually-hidden">Cargando...</span>
+              </div>
+              <p class="mt-2 small text-muted">Procesando...</p>
+            </div>
+            
+            <div class="mt-4 text-center">
+              <img id="imagePreview" class="img-fluid rounded" style="display:none; max-height: 200px;">
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body p-4">
+            <h5 class="card-title fw-light mb-4 text-center">Resultados</h5>
+            <div id="results" class="overflow-auto" style="max-height: 500px;">
+              <div class="text-center py-5">
+                <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3 small">Selecciona una imagen para comenzar el análisis</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- Script de análisis de imagen -->
+  <script src="js/analisis-imagen.js"></script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extracción de Información - Azure Text Analytics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-white">
+    <div class="container py-5">
+        <!-- Header -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <h1 class="fw-light text-dark mb-2">Extracción de Información</h1>
+                <p class="text-secondary">Extrae entidades, PII, enlaces y frases clave del texto</p>
+            </div>
+        </div>
+
+        <!-- Input Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border">
+                    <div class="card-body p-4">
+                        <div class="mb-4">
+                            <label for="textInput" class="form-label">Texto a analizar</label>
+                            <textarea 
+                                class="form-control" 
+                                id="textInput" 
+                                rows="5" 
+                                placeholder="Escribe o pega el texto para extraer información...">
+                            </textarea>
+                        </div>
+                        
+                        <!-- Analysis Options -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6 col-lg-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="entities" checked>
+                                    <label class="form-check-label" for="entities">
+                                        Entidades Nombradas
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="pii" checked>
+                                    <label class="form-check-label" for="pii">
+                                        Información Personal (PII)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="linkedEntities" checked>
+                                    <label class="form-check-label" for="linkedEntities">
+                                        Entidades Vinculadas
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="keyPhrases" checked>
+                                    <label class="form-check-label" for="keyPhrases">
+                                        Frases Clave
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Example Buttons -->
+                        <div class="mb-4">
+                            <p class="text-secondary mb-2">O prueba con un ejemplo:</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-dark" id="example1">
+                                    Ejemplo: Viaje
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-dark" id="example2">
+                                    Ejemplo: PII
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-dark" id="example3">
+                                    Ejemplo: Microsoft
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-dark" id="example4">
+                                    Ejemplo: Veterinario
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button type="button" class="btn btn-dark" id="extractBtn">
+                                Extraer Información
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="row mb-4" id="loading" style="display: none;">
+            <div class="col-12">
+                <div class="text-secondary">
+                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                    Extrayendo información...
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="row" id="resultsContainer" style="display: none;">
+            <div class="col-12">
+                <div class="card border">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-4">Información Extraída</h5>
+                        <div id="results"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="row" id="emptyState">
+            <div class="col-12 text-center py-5">
+                <h4 class="text-secondary mt-3">Listo para extraer</h4>
+                <p class="text-secondary">Ingresa texto y selecciona qué información deseas extraer</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/extraer-información.js"></script>
+    <script>
+        let textAnalytics;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            textAnalytics = new TextAnalyticsService();
+            
+            const extractBtn = document.getElementById('extractBtn');
+            const textInput = document.getElementById('textInput');
+            const loading = document.getElementById('loading');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const results = document.getElementById('results');
+            const emptyState = document.getElementById('emptyState');
+
+            // Event listeners
+            extractBtn.addEventListener('click', extractInformation);
+
+            // Example buttons
+            document.getElementById('example1').addEventListener('click', () => {
+                textInput.value = "I had a wonderful trip to Seattle last week.";
+            });
+
+            document.getElementById('example2').addEventListener('click', () => {
+                textInput.value = "A developer with SSN 859-98-0987 whose phone number is 800-102-1100 is building tools with our APIs.";
+            });
+
+            document.getElementById('example3').addEventListener('click', () => {
+                textInput.value = "Microsoft was founded by Bill Gates and Paul Allen on April 4, 1975 to develop and sell BASIC interpreters for the Altair 8800. During his career at Microsoft, Gates held the positions of chairman chief executive officer, president and chief software architect while also being the largest individual shareholder until May 2014.";
+            });
+
+            document.getElementById('example4').addEventListener('click', () => {
+                textInput.value = "My cat might need to see a veterinarian.";
+            });
+
+            async function extractInformation() {
+                const text = textInput.value.trim();
+                
+                if (!text) {
+                    alert('Por favor, ingresa texto para analizar');
+                    return;
+                }
+
+                // Obtener análisis seleccionados
+                const selectedAnalyses = {
+                    entities: document.getElementById('entities').checked,
+                    pii: document.getElementById('pii').checked,
+                    linkedEntities: document.getElementById('linkedEntities').checked,
+                    keyPhrases: document.getElementById('keyPhrases').checked
+                };
+
+                // Mostrar loading
+                loading.style.display = 'block';
+                resultsContainer.style.display = 'none';
+                emptyState.style.display = 'none';
+                extractBtn.disabled = true;
+
+                try {
+                    const extractionResults = {};
+
+                    // Ejecutar análisis seleccionados usando las funciones específicas
+                    if (selectedAnalyses.entities) {
+                        extractionResults.entities = await textAnalytics.recognizeEntities(text);
+                    }
+                    if (selectedAnalyses.pii) {
+                        extractionResults.pii = await textAnalytics.recognizePII(text);
+                    }
+                    if (selectedAnalyses.linkedEntities) {
+                        extractionResults.linkedEntities = await textAnalytics.recognizeLinkedEntities(text);
+                    }
+                    if (selectedAnalyses.keyPhrases) {
+                        extractionResults.keyPhrases = await textAnalytics.extractKeyPhrases(text);
+                    }
+
+                    displayResults(extractionResults);
+
+                } catch (error) {
+                    console.error('Error en la extracción:', error);
+                    results.innerHTML = `
+                        <div class="alert alert-danger" role="alert">
+                            Error al extraer información: ${error.message}
+                        </div>
+                    `;
+                    resultsContainer.style.display = 'block';
+                } finally {
+                    loading.style.display = 'none';
+                    extractBtn.disabled = false;
+                }
+            }
+
+            function displayResults(extractionResults) {
+                let html = '';
+
+                // Entidades Nombradas
+                if (extractionResults.entities && extractionResults.entities.success && extractionResults.entities.entities.length > 0) {
+                    html += `
+                        <div class="mb-5">
+                            <h6 class="text-uppercase fw-semibold mb-3">Entidades Nombradas</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Texto</th>
+                                            <th>Categoría</th>
+                                            <th>Subcategoría</th>
+                                            <th>Confianza</th>
+                                            <th>Posición</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                    `;
+                    extractionResults.entities.entities.forEach(entity => {
+                        html += `
+                            <tr>
+                                <td class="fw-semibold">${entity.text}</td>
+                                <td><span class="badge bg-dark">${entity.category}</span></td>
+                                <td class="text-secondary">${entity.subCategory || '-'}</td>
+                                <td>${(entity.confidenceScore * 100).toFixed(1)}%</td>
+                                <td class="text-secondary">${entity.offset} (${entity.length})</td>
+                            </tr>
+                        `;
+                    });
+                    html += `</tbody></table></div></div>`;
+                }
+
+                // Información Personal (PII)
+                if (extractionResults.pii && extractionResults.pii.success) {
+                    html += `
+                        <div class="mb-5">
+                            <h6 class="text-uppercase fw-semibold mb-3">Información Personal Detectada</h6>
+                            <div class="p-3 border rounded">
+                                <div class="mb-3">
+                                    <div class="text-secondary mb-1">Texto censurado:</div>
+                                    <div class="p-2 bg-light border rounded">
+                                        ${extractionResults.pii.redactedText || 'No se detectó información personal'}
+                                    </div>
+                                </div>
+                    `;
+                    if (extractionResults.pii.entities.length > 0) {
+                        html += `
+                            <div>
+                                <div class="text-secondary mb-2">Entidades PII encontradas (${extractionResults.pii.count}):</div>
+                        `;
+                        extractionResults.pii.entities.forEach(entity => {
+                            html += `
+                                <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                    <div>
+                                        <span class="fw-semibold">${entity.text}</span>
+                                        <span class="badge bg-dark ms-2">${entity.category}</span>
+                                    </div>
+                                    <span class="text-secondary">${(entity.confidenceScore * 100).toFixed(1)}%</span>
+                                </div>
+                            `;
+                        });
+                        html += `</div>`;
+                    }
+                    html += `</div></div>`;
+                }
+
+                // Entidades Vinculadas
+                if (extractionResults.linkedEntities && extractionResults.linkedEntities.success && extractionResults.linkedEntities.entities.length > 0) {
+                    html += `
+                        <div class="mb-5">
+                            <h6 class="text-uppercase fw-semibold mb-3">Entidades Vinculadas</h6>
+                    `;
+                    extractionResults.linkedEntities.entities.forEach(entity => {
+                        html += `
+                            <div class="p-3 border rounded mb-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <div class="fw-semibold">${entity.name}</div>
+                                        <div class="text-secondary">Fuente: ${entity.dataSource}</div>
+                                        ${entity.dataSourceEntityId ? `<div class="text-secondary">ID: ${entity.dataSourceEntityId}</div>` : ''}
+                                    </div>
+                                    ${entity.url ? `<a href="${entity.url}" target="_blank" class="btn btn-sm btn-outline-dark">Ver más</a>` : ''}
+                                </div>
+                                ${entity.matches && entity.matches.length > 0 ? `
+                                    <div class="mt-2">
+                                        <div class="text-secondary mb-1">Coincidencias en el texto:</div>
+                                        ${entity.matches.map(match => `
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span>"${match.text}"</span>
+                                                <span class="badge bg-secondary">${(match.confidenceScore * 100).toFixed(1)}%</span>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                }
+
+                // Frases Clave
+                if (extractionResults.keyPhrases && extractionResults.keyPhrases.success && extractionResults.keyPhrases.keyPhrases.length > 0) {
+                    html += `
+                        <div class="mb-4">
+                            <h6 class="text-uppercase fw-semibold mb-3">Frases Clave Extraídas</h6>
+                            <div class="p-3 border rounded">
+                    `;
+                    extractionResults.keyPhrases.keyPhrases.forEach(phrase => {
+                        html += `<span class="badge bg-light text-dark border me-2 mb-2">${phrase}</span>`;
+                    });
+                    html += `</div></div>`;
+                }
+
+                if (html === '') {
+                    html = `
+                        <div class="text-center py-4">
+                            <p class="text-secondary mt-2">No se encontró información para extraer con los análisis seleccionados</p>
+                        </div>
+                    `;
+                }
+
+                results.innerHTML = html;
+                resultsContainer.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
